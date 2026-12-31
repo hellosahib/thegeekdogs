@@ -56,6 +56,11 @@ jobs:
       - name: qa (every gate)
         run: npm run qa
 
+      # A standalone page, not part of the site the gates above measure: a three.js film
+      # with its own fonts, `noindex`, and linked from nowhere. It joins dist/ after them.
+      - name: add /wedding/
+        run: cp -R wedding dist/
+
       - uses: actions/upload-artifact@v7
         with:
           name: dist
