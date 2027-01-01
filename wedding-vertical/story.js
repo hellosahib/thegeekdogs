@@ -64,9 +64,9 @@ $('#toss').onclick = () => petals(36);
 // ---- two threads, sewn as you scroll ----
 // The .wp markers in the page say where each thread runs (percent of a 900px column).
 // line[] holds both threads sampled every STEP px down the page. They are drawn as a stack
-// of short svgs, so only the one under the needle ever repaints.
+// of short svgs, so only the one being sewn ever repaints.
 const box = $('#threads'), CH = 480, STEP = 4, NS = 'http://www.w3.org/2000/svg', COL = ['#E8434F', '#1FB3A1'];
-let line = [], y0 = 0, end = 0, chunks = [], needles = [], layers = [], vh = 0, max = 0, pos = 0, last = 0, running = false;
+let line = [], y0 = 0, end = 0, chunks = [], layers = [], vh = 0, max = 0, pos = 0, last = 0, running = false;
 
 function sample(pts) {
   const out = []; let i = 1, len = 0, px = null;
@@ -81,7 +81,6 @@ function sample(pts) {
   }
   return out;
 }
-const place = (y, k) => { const f = clamp((y - y0) / STEP, 0, line.length - 1.001), i = f | 0, p = line[i][k], q = line[i + 1][k]; return [p[0] + (q[0] - p[0]) * (f - i), p[1] + (q[1] - p[1]) * (f - i)]; };
 
 function build() {
   const W = story.clientWidth, col = Math.min(W, 900), off = (W - col) / 2, top = story.getBoundingClientRect().top;
@@ -98,14 +97,9 @@ function build() {
     s.innerHTML = COL.map((c, k) => { const d = part.map((p, i) => (i ? 'L' : 'M') + p[k][0].toFixed(1) + ' ' + (p[k][1] - t).toFixed(1)).join(''); return `<path d="${d}" stroke="${c}"/><path class="hi" d="${d}"/>`; }).join('');
     box.append(s); chunks.push({ s, t, v: null });
   }
-  needles = COL.map(() => {
-    const n = document.createElementNS(NS, 'svg'); n.setAttribute('viewBox', '0 0 14 58'); n.setAttribute('class', 'needle');
-    n.innerHTML = '<path d="M7 58 L3 14 Q2 0 7 0 Q12 0 11 14z" fill="#F2B233"/><path d="M7 58 L7 0 Q12 0 11 14z" fill="#B97A12"/><path d="M7 4 V13" stroke="#3A1420" stroke-width="2.500" stroke-linecap="round"/>';
-    box.append(n); return n;
-  });
   layers = still ? [] : $$('[data-p]').map(e => { e.style.transform = ''; const r = e.getBoundingClientRect(); return { e, p: +e.dataset.p, c: r.top - top + r.height / 2 }; });
   if (still) return;
-  pos = clamp(pos, y0, end); wake();
+  pos = clamp(pos, y0 - 3, end); wake();   // 3px early: no dot of thread before the first scroll
 }
 function sew(y) {
   for (const c of chunks) {
@@ -113,17 +107,11 @@ function sew(y) {
     if (v === c.v) continue;
     c.v = v; c.s.style.visibility = v ? 'visible' : 'hidden'; c.s.style.clipPath = v < CH ? `inset(0 0 ${(CH - v).toFixed(1)}px 0)` : 'none';
   }
-  const done = y > end - 3, now = [place(y, 0), place(y, 1)], joined = Math.abs(now[0][0] - now[1][0]) < 14 && Math.abs(now[0][1] - now[1][1]) < 14;
-  needles.forEach((n, k) => {
-    const [x, ty] = now[k], q = place(y + 12, k), p = place(y - 12, k);
-    n.style.transform = `translate3d(${x.toFixed(1)}px,${(ty - 5).toFixed(1)}px,0) rotate(${(-Math.atan2(q[0] - p[0], q[1] - p[1]) * 57.3 * .8).toFixed(1)}deg)`;
-    n.style.opacity = done || k && joined ? 0 : 1;
-  });
 }
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000 || .016), y = scrollY; last = now;
-  const lead = .64 + .3 * clamp(1 - (max - y) / (vh * .6), 0, 1);   // the last screen pulls the needle right down to the knot
-  const goal = clamp(y + vh * lead, y0, end);
+  const lead = .64 + .3 * clamp(1 - (max - y) / (vh * .6), 0, 1);   // the last screen pulls the threads right down to the knot
+  const goal = clamp(y + vh * lead, y0 - 3, end);
   pos += (goal - pos) * (1 - Math.exp(-dt * 8)); if (Math.abs(goal - pos) < .4) pos = goal;
   sew(pos);
   for (const l of layers) { const d = y + vh / 2 - l.c; if (Math.abs(d) < vh * 1.4) l.e.style.transform = `translate3d(0,${(d * l.p).toFixed(1)}px,0)`; }

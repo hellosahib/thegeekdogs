@@ -60,7 +60,6 @@ section+section{margin-top:-1px}
 #threads svg{position:absolute;left:0;width:100%;overflow:hidden}
 #threads .strand path{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 #threads .strand path.hi{stroke:#fff;stroke-opacity:.42;stroke-width:1.6;stroke-dasharray:4 7}
-#threads .needle{left:-7px;top:0;width:14px;height:58px;transform-origin:50% 5px;will-change:transform;overflow:visible}
 
 /* ---------- the names ---------- */
 .toran{position:absolute;inset:0 0 auto;height:300px;display:flex;justify-content:space-between;padding-top:22px;background:var(--phulkari) 50% 0/44px 22px repeat-x}
@@ -164,5 +163,5 @@ footer svg{width:22px;height:20px;fill:var(--his)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   .js .rv{opacity:1;transform:none}
-  .open #gate,.needle,#toss{display:none!important}
+  .open #gate,#toss{display:none!important}
 }
