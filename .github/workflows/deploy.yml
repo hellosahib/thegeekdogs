@@ -58,8 +58,8 @@ jobs:
 
       # A standalone page, not part of the site the gates above measure: a three.js film
       # with its own fonts, `noindex`, and linked from nowhere. It joins dist/ after them.
-      - name: add /wedding/
-        run: cp -R wedding dist/
+      - name: add /wedding/ and /wedding-vertical/
+        run: cp -R wedding wedding-vertical dist/
 
       - uses: actions/upload-artifact@v7
         with:
