@@ -12,9 +12,12 @@ function tick() {
 }
 tick(); setInterval(tick, 1000);
 
-// ---- the opening: tap the jhumka, or just swipe ----
-const gate = $('#gate'), story = $('#story');
+// ---- the first frame: the red thread tells its story, then a tap or a swipe opens the page ----
+const fate = $('#fate'), story = $('#story');
 history.scrollRestoration = 'manual'; scrollTo(0, 0);
+if (!still) {   // the photo comes alive once the moving version has loaded
+  const m = new Image(); m.onload = () => $('.pic image').setAttribute('href', m.src); m.src = 'art/kids-moving.webp';
+}
 function chime(f, gain, at) {
   const now = ac.currentTime + at, out = ac.createGain(); out.gain.value = gain; out.connect(ac.destination);
   [[1, 1], [2.76, .45], [5.4, .22], [8.9, .1]].forEach(([m, a]) => {
@@ -23,20 +26,28 @@ function chime(f, gain, at) {
     o.connect(g); g.connect(out); o.start(now); o.stop(now + 3.2);
   });
 }
-let ac;
-function open() {
-  if (!root.classList.contains('shut')) return;
-  root.classList.remove('shut'); root.classList.add('open');
-  story.tabIndex = -1; story.focus({ preventScroll: true });
-  setTimeout(() => gate.remove(), still ? 0 : 2300);
-  setTimeout(watch, still ? 0 : 700);
+let ac, calm = 0;
+function ring() {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); chime(1568, .07, 0); chime(2093, .05, .12); chime(1760, .05, .26); } catch (e) { /* no sound, that is fine */ }
 }
-$('#jhumka').onclick = () => {
-  try { ac = new (window.AudioContext || window.webkitAudioContext)(); chime(1568, .07, 0); chime(2093, .05, .12); chime(1760, .05, .26); } catch (e) { /* no sound, still opens */ }
-  open();
-};
-['touchmove', 'wheel'].forEach(t => gate.addEventListener(t, open, { passive: true }));
+function open() {
+  const t = performance.now();
+  if (t < calm || fate.classList.contains('go')) return;
+  // too early? finish the story first, so nobody misses the photo
+  const left = fate.getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.effect.getComputedTiming().endTime < Infinity);
+  if (left.length) { left.forEach(a => a.finish()); calm = t + 900; return; }
+  fate.classList.add('go'); root.classList.add('pink');
+  setTimeout(() => {   // the screen is all pink now: bring in the page behind it
+    root.classList.remove('shut', 'pink'); root.classList.add('fade'); story.tabIndex = -1; story.focus({ preventScroll: true }); watch();
+  }, still ? 0 : 1030);
+  setTimeout(() => fate.remove(), still ? 0 : 2100);
+  return true;
+}
+fate.onclick = () => { if (open()) ring(); };
+['touchmove', 'wheel'].forEach(t => fate.addEventListener(t, open, { passive: true }));
 addEventListener('keydown', e => { if (['ArrowDown', 'PageDown', 'End'].includes(e.code)) open(); });
+const row = $('#jhumka');
+row.onclick = () => { ring(); row.classList.add('ring'); setTimeout(() => row.classList.remove('ring'), 1200); };
 
 // ---- things arrive once, as they are reached ----
 function watch() {
@@ -46,6 +57,12 @@ function watch() {
     if (e.target.classList.contains('finale')) petals(22);
   }), { threshold: .12 });
   $$('.rv,.finale').forEach(e => io.observe(e));
+  // the magnets snap on each time you scroll to them
+  const door = new IntersectionObserver(es => es.forEach(({ target: m, isIntersecting, intersectionRatio: r }) => {
+    const on = () => m.classList.add('on');
+    if (!isIntersecting) m.classList.remove('on'); else if (r >= .4) m.firstElementChild.decode().then(on, on);
+  }), { threshold: [0, .4] });
+  $$('.mag').forEach(m => door.observe(m));
 }
 
 // ---- petals ----
@@ -119,13 +136,6 @@ function frame(now) {
 }
 function wake() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
 
-{ // marigold strings over the title, longest at the sides
-  const n = Math.round(innerWidth / 42), t = $('.toran');
-  for (let i = 0; i < n; i++) {
-    const u = Math.abs(i / (n - 1) - .5) * 2, s = document.createElement('i');
-    s.style.cssText = `--h:${44 * Math.round(1 + u ** 2.2 * 4 + (i % 2) * .6)}px;--t:${rnd(2.8, 4.6)}s;animation-delay:${rnd(-5, 0)}s`; t.append(s);
-  }
-}
 new ResizeObserver(build).observe(story);
 if (!still) addEventListener('scroll', wake, { passive: true });
 addEventListener('resize', () => { vh = root.clientHeight; max = root.scrollHeight - vh; });
