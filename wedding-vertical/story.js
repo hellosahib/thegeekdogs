@@ -12,7 +12,7 @@ function tick() {
 }
 tick(); setInterval(tick, 1000);
 
-// ---- the doors: ring the bell, or just swipe ----
+// ---- the opening: tap the jhumka, or just swipe ----
 const gate = $('#gate'), story = $('#story');
 history.scrollRestoration = 'manual'; scrollTo(0, 0);
 function chime(f, gain, at) {
@@ -31,8 +31,8 @@ function open() {
   setTimeout(() => gate.remove(), still ? 0 : 2300);
   setTimeout(watch, still ? 0 : 700);
 }
-$('#bell').onclick = () => {
-  try { ac = new (window.AudioContext || window.webkitAudioContext)(); chime(659, .14, 0); chime(494, .1, .22); } catch (e) { /* no sound, still opens */ }
+$('#jhumka').onclick = () => {
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); chime(1568, .07, 0); chime(2093, .05, .12); chime(1760, .05, .26); } catch (e) { /* no sound, still opens */ }
   open();
 };
 ['touchmove', 'wheel'].forEach(t => gate.addEventListener(t, open, { passive: true }));
